@@ -37,6 +37,15 @@ RUN groupadd -g 1013 szt \
  && chmod 440 /etc/sudoers.d/szt \
  && install -d -m 700 -o 1013 -g 1013 /home/szt/.ssh
 
+# 在 .bashrc 的“非交互 shell 直接 return”之前放入 conda 初始化块与 share_bashrc，
+# 使 Positron kallichore 通过非交互 login shell 执行 `conda activate <env>` 时可用
+COPY bashrc-head /tmp/bashrc-head
+RUN cat /tmp/bashrc-head /home/szt/.bashrc > /tmp/bashrc.new \
+ && mv /tmp/bashrc.new /home/szt/.bashrc \
+ && rm -f /tmp/bashrc-head \
+ && chown 1013:1013 /home/szt/.bashrc \
+ && chmod 644 /home/szt/.bashrc
+
 # 预装 Positron REH server，桌面客户端检测到后直接使用，不再自行下载
 COPY --from=reh --chown=1013:1013 /tmp/reh/vscode-reh-linux-x64 /home/szt/.positron-server/bin/${COMMIT}
 

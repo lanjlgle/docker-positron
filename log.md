@@ -30,6 +30,7 @@
 | `docker-positron/build.sh` | 硬链接 tar 包到构建上下文并 `docker build`（不占额外空间） |
 | `docker-positron/run.sh` | 创建并启动容器 `positron_2026_12`（含端口、卷、挂载） |
 | `docker-positron/README.md` | 使用/运维说明 |
+| `docker-positron/bashrc-head` | 容器 `.bashrc` 头部片段：conda 初始化块（含 mamba）+ `share_bashrc` |
 | `docker-positron/.gitignore` | 忽略 `build.log`、`build.exit`、`*.tar.gz` 等构建产物 |
 | `log.md` | 本文件（本地项目根目录与远程 `docker-positron/log.md` 各一份） |
 
@@ -72,7 +73,25 @@ docker run -d --name positron_2026_12 --hostname positron-docker --restart unles
 - `/mnt`、`/data` 原路径读写，项目数据与 `/mnt/NexData_file/home/szt/share_data/` 可直接访问；`/mnt/NexData_file/home/szt` 另做显式绑定（嵌套在 `/mnt` 之下，同路径读写）。
 - 宿主机 `~/.ssh` 只读挂入，宿主机 `authorized_keys` 中的公钥也可登录容器。
 
-### 4.3 构建注意
+### 4.3 容器内 R console（conda env `rpy`）无法启动的修复
+
+- 现象：Positron 连接容器后选择 `/home/szt/miniforge3/envs/rpy/bin/R`，R kernel 启动失败。
+- 根因：Positron R 扩展识别到 conda 环境，kallichore 用非交互 login shell 执行 `conda activate /home/szt/miniforge3/envs/rpy`；而 `conda activate` 依赖 shell 函数，容器 `~/.bashrc` 无 `conda init` 块，且 Ubuntu 默认 `.bashrc` 开头有“非交互 shell 直接 return”，追加到末尾的 init 块也会被跳过 → 落到 condabin 报 `Run 'conda init' before 'conda activate'`。
+- 修复：把 conda 初始化块（`conda shell.bash hook` 回退 `etc/profile.d/conda.sh` + 加载 `mamba.sh`）和 `share_bashrc` 加载行放到 `/home/szt/.bashrc` **最开头**（`case $- in *i*) ... return;; esac` 之前）；原文件备份为 `~/.bashrc.orig`。
+  - 固化到镜像：片段存为 `docker-positron/bashrc-head`，Dockerfile 在创建用户后 `cat /tmp/bashrc-head /home/szt/.bashrc > /tmp/bashrc.new && mv` 覆盖。
+  - 远程仓库提交并补齐 GitHub 推送。
+- 验证（容器内）：
+
+```bash
+docker exec -u szt -e HOME=/home/szt positron_2026_12 bash -lc \
+  'conda activate /home/szt/miniforge3/envs/rpy && echo "activate OK: $CONDA_DEFAULT_ENV" && which R && R --version | head -1'
+# 输出：activate OK: rpy / .../envs/rpy/bin/R / R version 4.3.2
+bash -lc 'echo "$PATH" | grep opencode; echo "NODE_OPTIONS=$NODE_OPTIONS"'   # share_bashrc 生效
+```
+
+- 验证后在 Positron 中 `Restart R Session`（必要时重新连接 SSH）即可使用 R console。
+
+### 4.4 构建注意
 
 - 首次构建用 aliyun + 前台运行，因镜像源极慢且 SSH 会话断开而中止；改为 **tuna 源 + nohup 后台构建**（`build.exit` 记录退出码，`build.log` 记录日志）。
 - 远程执行长任务建议 `nohup ... &`，避免 SSH 断开导致中断；不要在 exec.mjs 命令里直接写 `$` 变量（PowerShell 会展开），应写脚本文件再 base64 推送执行。
@@ -154,3 +173,4 @@ node C:\Users\szt\.config\opencode\pty\exec.mjs --cmd "echo $b | base64 -d > /mn
 | 2026-12-15 | 按需求将端口由 2223 改为 **3333**：重建容器（保留 `positron_home` 卷），验证 3333 登录正常 |
 | 2026-12-15 | 按需求在启动挂载中显式加入 `/mnt/NexData_file/home/szt:/mnt/NexData_file/home/szt`，重建容器并验证 |
 | 2026-12-15 | 同步 `log.md` 到远程仓库根目录，并在远程 git 仓库重新提交 |
+| 2026-12-15 | 修复容器内 conda 环境（rpy）R kernel 启动失败：在 `~/.bashrc` 顶部加入 conda 初始化块与 `share_bashrc`；固化到 `bashrc-head` + Dockerfile 并重建镜像 |

@@ -9,6 +9,7 @@
 | --- | --- |
 | `Dockerfile` | 多阶段构建：解压 Positron REH 到 `/home/szt/.positron-server/bin/65d5626c70a2be9fa59a10ec373868a232bacaaf`，安装 sshd、Python、R、编译工具 |
 | `start-positron.sh` | 容器入口：准备 `/run/sshd`、host key，前台运行 `sshd -D` |
+| `bashrc-head` | 拼接到容器 `/home/szt/.bashrc` 开头：conda 初始化块 + 加载 `share_bashrc`（保证非交互 login shell 也能 `conda activate`） |
 | `build.sh` | 远程构建镜像 `szt/positron-remote:2026.12.0-353`（硬链接共享 tar 包，不复制数据） |
 | `run.sh` | 创建并启动容器 `positron_2026_12`，映射 `3333 -> 22` |
 
@@ -32,6 +33,7 @@
 - 家目录 `/home/szt`：Docker 命名卷 `positron_home`（首次创建时从镜像复制预装好的 `.positron-server`）
 - 挂载：`/mnt`、`/mnt/NexData_file/home/szt`（显式单独绑定）、`/data` 原路径读写；宿主机 `/home/szt/miniforge3` 挂到同路径（conda 环境可直接用于 Positron 的 Python 解释器发现）
 - 系统：Ubuntu 22.04（glibc 2.35，满足 Positron node 24 的 glibc ≥ 2.28 要求）；Python 3.10 + R 4.1（apt `r-base-core`）
+- `~/.bashrc` 顶部（交互判断之前）预置 conda 初始化块与 `share_bashrc` 加载：Positron kallichore 用非交互 login shell 执行 `conda activate <env>` 启动 R kernel（如 rpy），缺少该块会报 `Run 'conda init' before 'conda activate'`
 
 ## 运维
 
