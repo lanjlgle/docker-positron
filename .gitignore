@@ -1,0 +1,13 @@
+# 构建产物与日志
+build.log
+build.exit
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.tar
+
+# 编辑器临时文件
+*.swp
+*.swo
+*~
+.DS_Store
