@@ -17,6 +17,7 @@ docker run -d --name "$NAME" \
     -p 3333:22 \
     -v positron_home:/home/szt \
     -v /mnt:/mnt \
+    -v /mnt/NexData_file/home/szt:/mnt/NexData_file/home/szt \
     -v /data:/data \
     -v /home/szt/miniforge3:/home/szt/miniforge3 \
     -v /home/szt/.ssh:/home/szt/.ssh:ro \

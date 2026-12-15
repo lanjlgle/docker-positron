@@ -30,7 +30,7 @@
 
 - 用户：`szt`（uid/gid 1013），NOPASSWD sudo，密码 `positron`
 - 家目录 `/home/szt`：Docker 命名卷 `positron_home`（首次创建时从镜像复制预装好的 `.positron-server`）
-- 挂载：`/mnt`、`/data` 原路径读写；宿主机 `/home/szt/miniforge3` 挂到同路径（conda 环境可直接用于 Positron 的 Python 解释器发现）
+- 挂载：`/mnt`、`/mnt/NexData_file/home/szt`（显式单独绑定）、`/data` 原路径读写；宿主机 `/home/szt/miniforge3` 挂到同路径（conda 环境可直接用于 Positron 的 Python 解释器发现）
 - 系统：Ubuntu 22.04（glibc 2.35，满足 Positron node 24 的 glibc ≥ 2.28 要求）；Python 3.10 + R 4.1（apt `r-base-core`）
 
 ## 运维
